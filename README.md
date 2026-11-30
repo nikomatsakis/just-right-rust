@@ -19,7 +19,10 @@ The plugin currently provides:
   on the agents that have a stop event (Claude Code, Codex CLI, Antigravity);
 - Google's unsafe Rust review skill;
 - a skill that has the agent run the project's tests before calling a change
-  done.
+  done;
+- a skill that has the agent measure with
+  [dial9](https://github.com/dial9-rs/dial9) before working on performance,
+  and enable and fix the rustc and Clippy lints for oversized types.
 
 ## License
 
