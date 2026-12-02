@@ -11,14 +11,14 @@ Measure before you change code for performance. Do not guess at the cause of a s
 
 Measure with [dial9](https://github.com/dial9-rs/dial9) when you can. It records CPU and memory profiles, Tokio events and your own events into one trace, for async and non-async programs alike.
 
-- dial9 is a dependency of the project, with build flags and setup code in `main`. Before adding it, tell the user that and ask whether it is OK. Recommend keeping it afterwards for later measurements.
+- dial9 is a dependency of the project, with build flags and setup code in the `main` of the binary being measured. For a library, that binary is an example or benchmark that runs the code under study, and dial9 is a dev-dependency. Before adding it, tell the user that and ask whether it is OK. Recommend keeping it afterwards for later measurements.
 - Follow the [dial9 README](https://github.com/dial9-rs/dial9/blob/main/README.md) for setup, features, build flags and analysis; do not improvise them.
 - Once the project depends on `dial9`, run `cargo agents sync` to install the skills dial9 ships for analyzing its traces, and use them.
 
 ## When dial9 does not fit
 
 - CPU profiles are Linux only. On macOS or Windows dial9 still records Tokio events and allocations; for CPU time use [samply](https://github.com/mstange/samply), which runs on all three, or Instruments on macOS.
-- dial9 records a running program. For a library function with no program around it, write a benchmark with `criterion` or `divan`, following the project's existing benchmarks if it has any, and run it under samply or `perf` to see where the time goes.
+- dial9 records a running program. For a single function that is quicker to time on its own than through an example, write a benchmark with `criterion` or `divan`, following the project's existing benchmarks if it has any, and run it under samply or `perf` to see where the time goes.
 - When the user does not want the dependency, use samply, `perf` or a benchmark the same way.
 
 ## Enable the size lints
