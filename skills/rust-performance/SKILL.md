@@ -5,21 +5,25 @@ description: Investigate or improve the performance of Rust code. Use when asked
 
 # Performance
 
-Measure with [dial9](https://github.com/dial9-rs/dial9) before you change code for performance. dial9 records Tokio, operating system and application events, CPU and memory profiles into a trace you can analyze afterwards.
+Measure before you change code for performance. Do not guess at the cause of a slowdown: find it in the measurement, say what the measurement showed, and measure again after the change so the improvement is shown, not assumed.
 
-- Do not guess at the cause of a slowdown. Record a trace, find the cause in it, and say what the trace showed.
-- Add `dial9` to the project to record traces. Follow the [dial9 README](https://github.com/dial9-rs/dial9/blob/main/README.md) for setup, features, build flags and analysis; do not improvise them.
+## Pick the tool
+
+- A program you can run, async or not, on Linux: record it with [dial9](https://github.com/dial9-rs/dial9).
+- On macOS or Windows: dial9 still records Tokio events and allocations, but not CPU profiles. For CPU time, use [samply](https://github.com/mstange/samply), which runs on all three, or Instruments on macOS.
+- A library function with no program around it: write a benchmark with `criterion` or `divan`, following the project's existing benchmarks if it has any, and run it under samply or `perf` to see where the time goes.
+
+## Record with dial9
+
+- Add `dial9` to the project. Follow the [dial9 README](https://github.com/dial9-rs/dial9/blob/main/README.md) for setup, features, build flags and analysis; do not improvise them.
 - Once the project depends on `dial9`, run `cargo agents sync` to install the skills dial9 ships for analyzing its traces, and use them.
-- After the change, record again and compare, so the claimed improvement is shown, not assumed.
+- Before finishing, ask the user whether to keep the dial9 dependency, build flags and setup for later measurements or to remove them. Recommend keeping them.
 
 ## Enable the size lints
 
-Enable the rustc and Clippy lints that flag oversized types and stack use, such as the ones below and any others you know of, in `Cargo.toml` (or `[workspace.lints]`). List the Clippy ones that are on by default too, so they stay on whatever the project sets for `clippy::perf`.
+Enable the Clippy lints that flag oversized types and stack use, such as the ones below and any others you know of, in `Cargo.toml` (or `[workspace.lints]`). List the ones that are on by default too, so they stay on whatever the project sets for `clippy::perf`. Do not enable rustc's `variant_size_differences`: it compares variants only by ratio and flags small enums too.
 
 ```toml
-[lints.rust]
-variant_size_differences = "warn"
-
 [lints.clippy]
 large_enum_variant = "warn"
 result_large_err = "warn"
@@ -30,7 +34,8 @@ large_stack_arrays = "warn"
 large_stack_frames = "warn"
 ```
 
-- Lower the thresholds in `clippy.toml` for latency-sensitive code.
+- Lower the thresholds in `clippy.toml` for latency-sensitive code. The keys are listed in [Clippy's lint configuration](https://doc.rust-lang.org/clippy/lint_configuration.html).
 - `large_types_passed_by_value` skips exported functions unless `avoid-breaking-exported-api = false` is set, which affects other lints too.
-- Fix the warnings; these fixes need no trace. Boxing adds an allocation, though: when the large variant is the common one on a hot path, measure before boxing it.
+- Fix the warnings in the code the task touches; these fixes need no trace. Do not fix the rest as part of the task: report how many remain and where.
+- Boxing adds an allocation. When the large variant is the common one on a hot path, measure before boxing it.
 - When a lint is wrong for a type, use `#[expect(lint, reason = "...")]` on that item.
